@@ -147,7 +147,46 @@ function startPresence() {
   }, { once: true });
 }
 
+function subscribePresence() {
+  const list = $("onlineUsersList");
+  const countEl = $("onlineMembersCount");
 
+  stopOnline = onValue(ref(db, "presence"), snap => {
+    const cutoff = Date.now() - 90000;
+
+    const users = Object.entries(snap.val() || {})
+      .filter(([uid, p]) =>
+        p.online === true &&
+        Number(p.lastSeen) > cutoff
+      );
+
+    countEl.textContent = String(users.length);
+    list.innerHTML = "";
+
+    if (!users.length) {
+      list.textContent = "لا يوجد أعضاء متصلون الآن";
+      return;
+    }
+
+    users.forEach(([uid, user]) => {
+      const row = document.createElement("div");
+      row.className = "online-user";
+
+      const avatar = document.createElement("span");
+      avatar.className = "online-avatar";
+      avatar.textContent = (user.name || "؟").charAt(0);
+
+      const name = document.createElement("span");
+      name.textContent = user.name || "عضو";
+
+      const status = document.createElement("small");
+      status.textContent = "متصل الآن";
+
+      row.append(avatar, name, status);
+      list.appendChild(row);
+    });
+  });
+}
 function subscribeRooms() {
   stopRooms = onValue(ref(db, "rooms"), snap => {
     const rooms = snap.val() || {};
