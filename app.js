@@ -188,24 +188,97 @@ function selectRoom(roomId) {
     messagesBox.scrollTop = messagesBox.scrollHeight;
   }, err => toast("تعذر تحميل الرسائل: " + err.message));
 }
+function userBubbleColor(uid = "") {
+  const colors = [
+    ["#e5eee9", "#24594e", "#c8d9d0"],
+    ["#f5e9df", "#80543b", "#e6cbbb"],
+    ["#e9e8f5", "#55518b", "#d0cfea"],
+    ["#f4e8ed", "#874c67", "#e7cbd7"],
+    ["#e8eef7", "#3e5d83", "#cbd8e9"],
+    ["#f3efdf", "#76642d", "#e5dbb8"],
+    ["#e5f0f0", "#376b70", "#c6dddd"]
+  ];
+
+  let hash = 0;
+  for (let i = 0; i < uid.length; i++) {
+    hash = (hash * 31 + uid.charCodeAt(i)) >>> 0;
+  }
+  return colors[hash % colors.length];
+}
+
 function renderMessage(id, msg) {
+  const row = document.createElement("div");
+  row.className = "message-row";
+
+  if (msg.uid === currentUser.uid) {
+    row.classList.add("my-message-row");
+  }
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+
+  if (msg.photoURL && /^https?:\/\//i.test(msg.photoURL)) {
+    const img = document.createElement("img");
+    img.src = msg.photoURL;
+    img.alt = "صورة المستخدم";
+    avatar.appendChild(img);
+  } else {
+    avatar.textContent = (msg.name || "؟").trim()[0] || "؟";
+  }
+
   const item = document.createElement("article");
   item.className = "message" + (msg.uid === currentUser.uid ? " mine" : "");
-  const meta = document.createElement("div"); meta.className = "message-meta";
-  const name = document.createElement("strong"); name.textContent = msg.name || "عضو";
-  const time = document.createElement("time"); time.textContent = timeLabel(msg.createdAt);
-  meta.append(name, time);
-  const body = document.createElement("div"); body.className = "message-body"; body.textContent = msg.text || "";
+
+  const [bg, nameColor, borderColor] = userBubbleColor(msg.uid || msg.name);
+
+  item.style.setProperty("--bubble-color", bg);
+  item.style.setProperty("--bubble-name", nameColor);
+  item.style.setProperty("--bubble-border", borderColor);
+
+  const meta = document.createElement("div");
+  meta.className = "message-meta";
+
+  const identity = document.createElement("div");
+  identity.className = "message-identity";
+
+  const name = document.createElement("strong");
+  name.textContent = msg.name || "عضو";
+
+  const rank = document.createElement("small");
+  rank.className = "message-rank";
+  rank.textContent = roleLabel(msg.role || "member");
+
+  identity.append(name, rank);
+
+  const time = document.createElement("time");
+  time.textContent = timeLabel(msg.createdAt);
+
+  meta.append(identity, time);
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+  body.textContent = msg.text || "";
+
   item.append(meta, body);
+
+  row.append(avatar, item);
+
   if (canModerate() && msg.uid !== currentUser.uid) {
-    const removeBtn = document.createElement("button"); removeBtn.className = "btn btn-quiet";
-    removeBtn.textContent = "حذف"; removeBtn.style.cssText = "padding:3px 7px;margin-top:5px;color:#a84343";
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "btn btn-quiet";
+    removeBtn.textContent = "حذف";
+    removeBtn.style.cssText = "padding:3px 7px;margin-top:5px;color:#a84343";
+
     removeBtn.addEventListener("click", async () => {
-      if (confirm("حذف هذه الرسالة؟")) await remove(ref(db, `messages/${currentRoom}/${id}`));
+      if (confirm("حذف هذه الرسالة؟")) {
+        await remove(ref(db, `messages/${currentRoom}/${id}`));
+      }
     });
+
     item.append(removeBtn);
   }
-  messagesBox.appendChild(item);
+
+  messagesBox.appendChild(row);
 }
 $("messageInput").addEventListener("input", e => $("charCount").textContent = `${e.target.value.length} / 1200`);
 $("messageForm").addEventListener("submit", async e => {
@@ -214,10 +287,14 @@ $("messageForm").addEventListener("submit", async e => {
   if (!text || !currentUser) return;
   if (currentProfile.banned) return toast("حسابك موقوف.");
   try {
-    await push(ref(db, `messages/${currentRoom}`), {
-      uid: currentUser.uid, name: currentProfile.displayName || "عضو",
-      text, createdAt: serverTimestamp()
-    });
+     await push(ref(db, `messages/${currentRoom}`), {
+  uid: currentUser.uid,
+  name: currentProfile.displayName || "عضو",
+  photoURL: currentProfile.photoURL || "",
+  role: currentProfile.role || "member",
+  text,
+  createdAt: serverTimestamp()
+});
     input.value = ""; $("charCount").textContent = "0 / 1200"; input.focus();
   } catch (err) { toast("لم تُرسل الرسالة: " + err.message); }
 });
