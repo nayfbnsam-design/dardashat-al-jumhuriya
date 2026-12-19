@@ -146,13 +146,8 @@ function startPresence() {
     set(presenceRef, { name: currentProfile.displayName || "عضو", online: false, lastSeen: serverTimestamp() });
   }, { once: true });
 }
-function subscribePresence() {
-  stopOnline = onValue(ref(db, "presence"), snap => {
-    const cutoff = Date.now() - 90000;
-    const count = Object.values(snap.val() || {}).filter(p => p.online && p.lastSeen && p.lastSeen > cutoff).length;
-    $("onlineCount").textContent = `متصلون تقريباً: ${count}`;
-  });
-}
+
+
 function subscribeRooms() {
   stopRooms = onValue(ref(db, "rooms"), snap => {
     const rooms = snap.val() || {};
