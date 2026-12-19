@@ -49,6 +49,7 @@
         <div class="profile-card">
           <div class="avatar" id="myAvatar">؟</div>
           <div class="profile-info"><strong id="myName">عضو</strong><span id="myRole">عضو</span></div>
+          <button id="editProfileBtn" class="btn btn-outline">تعديل حسابي</button>
         </div>
         <div class="side-title"><span>الغرف العامة</span><button id="addRoomBtn" class="icon-btn hidden" title="إضافة غرفة">＋</button></div>
         <nav id="roomList" class="room-list"></nav>
@@ -103,7 +104,37 @@
     <p class="small-note">تغيير الصلاحيات والحظر متاح للمدير فقط. المشرف يستطيع الاطلاع على قائمة الأعضاء.</p>
     <div id="usersList" class="users-list"></div>
   </dialog>
+<dialog id="profileDialog" class="modal wide-modal">
+  <div class="modal-head">
+    <h2>إعدادات حسابي</h2>
+    <button id="closeProfileBtn" class="icon-btn">×</button>
+  </div>
 
+  <form id="profileForm">
+    <label>الاسم الجديد
+      <input id="profileName" type="text" maxlength="24" required>
+    </label>
+    <label>رابط الصورة الشخصية
+      <input id="profilePhotoURL" type="url" placeholder="رابط الصورة">
+    </label>
+    <label>نبذة عني
+      <input id="profileBio" type="text" maxlength="100" placeholder="اكتب نبذة قصيرة">
+    </label>
+    <button class="btn btn-primary full" type="submit">حفظ البيانات</button>
+  </form>
+
+  <hr>
+  <h2>تغيير كلمة المرور</h2>
+  <form id="passwordForm">
+    <label>كلمة المرور الحالية
+      <input id="currentPassword" type="password" required>
+    </label>
+    <label>كلمة المرور الجديدة
+      <input id="newPassword" type="password" minlength="6" required>
+    </label>
+    <button class="btn btn-primary full" type="submit">تغيير كلمة المرور</button>
+  </form>
+</dialog>
   <div id="toast" class="toast" role="status"></div>
   <footer class="site-footer">دردشة الجمهورية اليمنية <span>•</span> تواصل باحترام</footer>
 
