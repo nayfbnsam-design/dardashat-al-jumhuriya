@@ -478,9 +478,10 @@ $("passwordForm").addEventListener("submit", async e => {
     }
   }
 });
+
 $("editProfileBtn").addEventListener("click", () => {
   $("profileName").value = currentProfile.displayName || "";
-  $("profilePhotoURL").value = currentProfile.photoURL || "";
+  $("profilePhotoFile").value = "";
   $("profileBio").value = currentProfile.bio || "";
   $("profileDialog").showModal();
 });
@@ -493,17 +494,53 @@ $("profileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const name = $("profileName").value.trim();
-  const photoURL = $("profilePhotoURL").value.trim();
   const bio = $("profileBio").value.trim();
+  const file = $("profilePhotoFile").files[0];
 
-  if (name.length < 2) return toast("الاسم قصير جداً.");
-  if (photoURL && !/^https?:\/\//i.test(photoURL))
-    return toast("رابط الصورة غير صحيح.");
+  if (name.length < 2) {
+    return toast("الاسم قصير جدًا.");
+  }
 
   try {
+    let photoURL = currentProfile.photoURL || "";
+
+    if (file) {
+      if (!file.type.startsWith("image/")) {
+        return toast("اختر صورة صحيحة.");
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        return toast("حجم الصورة كبير، اختر صورة أصغر.");
+      }
+
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+
+      const scale = Math.min(360 / bitmap.width, 360 / bitmap.height, 1);
+
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/jpeg", 0.65)
+      );
+
+      if (!blob) throw new Error("تعذر ضغط الصورة");
+
+      photoURL = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
     await updateProfile(currentUser, {
-      displayName: name,
-      photoURL: photoURL || null
+      displayName: name
     });
 
     await update(ref(db, `users/${currentUser.uid}`), {
@@ -512,18 +549,25 @@ $("profileForm").addEventListener("submit", async (e) => {
       bio
     });
 
-    currentProfile = { ...currentProfile, displayName: name, photoURL, bio };
+    currentProfile = {
+      ...currentProfile,
+      displayName: name,
+      photoURL,
+      bio
+    };
 
     $("myName").textContent = name;
     $("myAvatar").textContent = name[0];
 
     await update(ref(db, `presence/${currentUser.uid}`), {
       name,
+      photoURL,
       lastSeen: serverTimestamp()
     });
 
     $("profileDialog").close();
-    toast("تم تحديث بيانات حسابك.");
+    toast("تم تحديث بيانات حسابك بنجاح.");
+
   } catch (err) {
     toast(showError(err));
   }
