@@ -1,0 +1,39 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'moderator')",
+      "$uid": {
+        ".write": "auth != null && ((auth.uid === $uid && ((!data.exists() && newData.child('role').val() === 'member' && newData.child('banned').val() === false) || (data.exists() && newData.child('role').val() === data.child('role').val() && newData.child('banned').val() === data.child('banned').val()))) || root.child('admins').child(auth.uid).val() === true || root.child('roles').child(auth.uid).val() === 'owner')"
+      }
+    },
+    "admins": {
+      ".read": false,
+      ".write": false
+    },
+    "roles": {
+      ".read": false,
+      ".write": false
+    },
+    "rooms": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('roles').child(auth.uid).val() === 'owner' || root.child('roles').child(auth.uid).val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'moderator')"
+    },
+    "messages": {
+      "$room": {
+        ".read": "auth != null",
+        "$message": {
+          ".write": "auth != null && (( !data.exists() && newData.child('uid').val() === auth.uid && root.child('users').child(auth.uid).child('banned').val() !== true) || root.child('admins').child(auth.uid).val() === true || root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'moderator')",
+          ".validate": "newData.hasChildren(['uid','name','text','createdAt']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 1200"
+        }
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}
