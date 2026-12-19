@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut, updateProfile
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword  signInWithEmailAndPassword, signOut, updateProfile,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getDatabase, ref, set, get, push, onValue, query, limitToLast,
@@ -385,3 +385,95 @@ async function openUsers() {
     $("usersList").appendChild(row);
   });
 }
+$("editProfileBtn").addEventListener("click", () => {
+  $("profileName").value = currentProfile.displayName || "";
+  $("profilePhotoURL").value = currentProfile.photoURL || "";
+  $("profileBio").value = currentProfile.bio || "";
+  $("profileDialog").showModal();
+});
+
+$("closeProfileBtn").addEventListener("click", () => {
+  $("profileDialog").close();
+});
+
+$("profileForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const name = $("profileName").value.trim();
+  const photo = $("profilePhotoURL").value.trim();
+  const bio = $("profileBio").value.trim();
+
+  if (name.length < 2 || name.length > 24)
+    return toast("الاسم يجب أن يكون بين حرفين و24 حرفاً.");
+
+  if (photo) {
+    try {
+      const url = new URL(photo);
+      if (!["http:", "https:"].includes(url.protocol))
+        throw new Error();
+    } catch {
+      return toast("رابط الصورة غير صحيح.");
+    }
+  }
+
+  try {
+    await update(ref(db, `users/${currentUser.uid}`), {
+      displayName: name,
+      photoURL: photo,
+      bio: bio
+    });
+
+    await updateProfile(currentUser, {
+      displayName: name,
+      photoURL: photo || null
+    });
+
+    currentProfile.displayName = name;
+    currentProfile.photoURL = photo;
+    currentProfile.bio = bio;
+
+    $("myName").textContent = name;
+    $("myAvatar").textContent = name[0];
+
+    await update(ref(db, `presence/${currentUser.uid}`), {
+      name: name,
+      online: true,
+      lastSeen: serverTimestamp()
+    });
+
+    $("profileDialog").close();
+    toast("تم حفظ بيانات حسابك بنجاح.");
+  } catch (err) {
+    toast(showError(err));
+  }
+});
+
+$("passwordForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const oldPassword = $("currentPassword").value;
+  const newPassword = $("newPassword").value;
+
+  if (newPassword.length < 6)
+    return toast("كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.");
+
+  try {
+    const credential = EmailAuthProvider.credential(
+      currentUser.email,
+      oldPassword
+    );
+
+    await reauthenticateWithCredential(currentUser, credential);
+    await updatePassword(currentUser, newPassword);
+
+    $("passwordForm").reset();
+    toast("تم تغيير كلمة المرور بنجاح.");
+  } catch (err) {
+    if (err.code === "auth/wrong-password" ||
+        err.code === "auth/invalid-credential") {
+      toast("كلمة المرور الحالية غير صحيحة.");
+    } else {
+      toast(showError(err));
+    }
+  }
+});
