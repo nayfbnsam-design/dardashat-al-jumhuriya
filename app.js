@@ -252,7 +252,7 @@ function renderMessage(id, msg) {
   const avatar = document.createElement("div");
   avatar.className = "message-avatar";
 
-  if (msg.photoURL && /^https?:\/\//i.test(msg.photoURL)) {
+if (msg.photoURL && /^(https?:\/\/|data:image\/)/i.test(msg.photoURL)) {
     const img = document.createElement("img");
     img.src = msg.photoURL;
     img.alt = "صورة المستخدم";
