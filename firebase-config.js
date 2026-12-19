@@ -1,10 +1,10 @@
-// انسخ إعدادات تطبيق الويب من Firebase Console وضعها هنا.
 export const firebaseConfig = {
-  apiKey: "ضع-مفتاح-apiKey-هنا",
-  authDomain: "ضع-اسم-المشروع.firebaseapp.com",
-  databaseURL: "https://ضع-اسم-المشروع-default-rtdb.firebaseio.com",
-  projectId: "ضع-اسم-المشروع",
-  storageBucket: "ضع-اسم-المشروع.appspot.com",
-  messagingSenderId: "ضع-رقم-المرسل",
-  appId: "ضع-appId-هنا"
+  apiKey: "AIzaSyCY8ABBM2dSttakq7fcsVZ7w_WToFJkdPs",
+  authDomain: "yemeni-public-cha.firebaseapp.com",
+  databaseURL: "https://yemeni-public-cha-default-rtdb.firebaseio.com",
+  projectId: "yemeni-public-cha",
+  storageBucket: "yemeni-public-cha.firebasestorage.app",
+  messagingSenderId: "878051734181",
+  appId: "1:878051734181:web:894f3d898388c50170534c",
+  measurementId: "G-1TJCB9TTLZ"
 };
