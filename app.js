@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword  signInWithEmailAndPassword, signOut, updateProfile,
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, signOut, updateProfile,
   EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -475,5 +476,80 @@ $("passwordForm").addEventListener("submit", async e => {
     } else {
       toast(showError(err));
     }
+  }
+});
+$("editProfileBtn").addEventListener("click", () => {
+  $("profileName").value = currentProfile.displayName || "";
+  $("profilePhotoURL").value = currentProfile.photoURL || "";
+  $("profileBio").value = currentProfile.bio || "";
+  $("profileDialog").showModal();
+});
+
+$("closeProfileBtn").addEventListener("click", () => {
+  $("profileDialog").close();
+});
+
+$("profileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = $("profileName").value.trim();
+  const photoURL = $("profilePhotoURL").value.trim();
+  const bio = $("profileBio").value.trim();
+
+  if (name.length < 2) return toast("الاسم قصير جداً.");
+  if (photoURL && !/^https?:\/\//i.test(photoURL))
+    return toast("رابط الصورة غير صحيح.");
+
+  try {
+    await updateProfile(currentUser, {
+      displayName: name,
+      photoURL: photoURL || null
+    });
+
+    await update(ref(db, `users/${currentUser.uid}`), {
+      displayName: name,
+      photoURL,
+      bio
+    });
+
+    currentProfile = { ...currentProfile, displayName: name, photoURL, bio };
+
+    $("myName").textContent = name;
+    $("myAvatar").textContent = name[0];
+
+    await update(ref(db, `presence/${currentUser.uid}`), {
+      name,
+      lastSeen: serverTimestamp()
+    });
+
+    $("profileDialog").close();
+    toast("تم تحديث بيانات حسابك.");
+  } catch (err) {
+    toast(showError(err));
+  }
+});
+
+$("passwordForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const oldPassword = $("currentPassword").value;
+  const newPassword = $("newPassword").value;
+
+  if (newPassword.length < 6)
+    return toast("كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.");
+
+  try {
+    const credential = EmailAuthProvider.credential(
+      currentUser.email,
+      oldPassword
+    );
+
+    await reauthenticateWithCredential(currentUser, credential);
+    await updatePassword(currentUser, newPassword);
+
+    $("passwordForm").reset();
+    toast("تم تغيير كلمة المرور بنجاح.");
+  } catch (err) {
+    toast(showError(err));
   }
 });
